@@ -28,6 +28,8 @@ import net.runelite.client.ui.overlay.OverlayPosition;
 public class TopOverlay extends Overlay
 {
 	private static final int WIDTH = 300;
+	/** Widest the fixed-screen one-line bar gets. */
+	private static final int SLIM_MAX = 260;
 	private static final int PAD = 8;
 	private static final Color BG = new Color(12, 14, 16, 215);
 	private static final Color MUTED = new Color(190, 190, 190);
@@ -46,28 +48,14 @@ public class TopOverlay extends Overlay
 		setLayer(OverlayLayer.ABOVE_WIDGETS);
 	}
 
-	/** One line of the "coming up" list. */
-	private static final class Row
-	{
-		final String left;
-		final String right;
-		final Color color;
-
-		Row(String left, String right, Color color)
-		{
-			this.left = left;
-			this.right = right;
-			this.color = color;
-		}
-	}
-
 	@Override
 	public Dimension render(Graphics2D g)
 	{
 		Snapshot s = plugin.getSnapshot();
 		Instruction step = plugin.getInstruction();
 		GameTracker tracker = plugin.getTracker();
-		if (!config.showTopBox() || tracker == null || step.isEmpty() || s.phase == Phase.IDLE)
+		if (!config.showTopBox() || tracker == null || step.isEmpty() || s.phase == Phase.IDLE
+			|| config.screenLayout() == TemporossAutopilotConfig.ScreenLayout.SIDE_PANEL)
 		{
 			return null;
 		}
@@ -75,6 +63,10 @@ public class TopOverlay extends Overlay
 		Font small = FontManager.getRunescapeSmallFont();
 		Font bold = FontManager.getRunescapeBoldFont();
 		long now = System.currentTimeMillis();
+		if (plugin.isCompact())
+		{
+			return slim(g, s, tracker, step, small, bold, now);
+		}
 
 		// Work out every line first so the box can be sized.
 		g.setFont(small);
@@ -84,7 +76,7 @@ public class TopOverlay extends Overlay
 		int inner = WIDTH - PAD * 2;
 
 		List<String> detail = wrap(step.getDetail(), fs, inner);
-		List<Row> coming = config.showUpcoming() ? comingUp(s, tracker, now) : new ArrayList<>();
+		List<ComingUp.Row> coming = config.showUpcoming() ? ComingUp.rows(s, tracker, config, now) : new ArrayList<>();
 		List<String> then = new ArrayList<>();
 		if (config.showUpcoming() && !plugin.getUpcoming().isEmpty())
 		{
@@ -146,7 +138,7 @@ public class TopOverlay extends Overlay
 		if (!coming.isEmpty())
 		{
 			y += 6;
-			for (Row r : coming)
+			for (ComingUp.Row r : coming)
 			{
 				y += ls;
 				g.setColor(MUTED);
@@ -181,53 +173,49 @@ public class TopOverlay extends Overlay
 		return phase + "   " + secs / 60 + ":" + String.format("%02d", secs % 60);
 	}
 
-	private List<Row> comingUp(Snapshot s, GameTracker tracker, long now)
+	/**
+	 * The fixed-screen bar: one line with the step and, if something is about to happen
+	 * (wave while untethered, storm nearly full), that timer. The rest is in the side panel.
+	 */
+	private Dimension slim(Graphics2D g, Snapshot s, GameTracker tracker, Instruction step, Font small, Font bold, long now)
 	{
-		List<Row> rows = new ArrayList<>();
-		if (!s.inGame())
+		String alert = "";
+		Color alertColor = config.urgentColor();
+		for (ComingUp.Row r : ComingUp.rows(s, tracker, config, now))
 		{
-			return rows;
-		}
-		long wave = tracker.getWaveHitsAt();
-		if (wave > now)
-		{
-			rows.add(new Row(s.tethered ? "Wave hits (tethered)" : "Wave hits: TETHER", secs(wave - now), s.tethered ? config.timerColor() : config.urgentColor()));
-		}
-		if (!tracker.getFireSpread().isEmpty())
-		{
-			long spread = Long.MAX_VALUE;
-			for (long t : tracker.getFireSpread().values())
+			if (r.urgent)
 			{
-				if (t > now && t < spread)
-				{
-					spread = t;
-				}
-			}
-			if (spread != Long.MAX_VALUE)
-			{
-				rows.add(new Row(tracker.getFireSpread().size() + " fire" + (tracker.getFireSpread().size() == 1 ? "" : "s") + ", next spread",
-					secs(spread - now), config.timerColor()));
+				alert = r.left.replace(": TETHER", "") + " " + r.right;
+				alertColor = r.color;
+				break;
 			}
 		}
-		if (s.phase == Phase.ENERGY && s.stormSecondsLeft > 0 && s.stormSecondsLeft <= 120)
-		{
-			rows.add(new Row("Storm fills (" + s.storm + "%)", "~" + s.stormSecondsLeft + "s", s.stormSecondsLeft < 30 ? config.urgentColor() : config.timerColor()));
-		}
-		if (s.phase == Phase.ENERGY && s.energy >= 0)
-		{
-			rows.add(new Row("Tempoross energy", s.energy + "%", config.targetColor()));
-		}
-		if (s.doubleSpot && s.phase == Phase.ENERGY)
-		{
-			String t = tracker.doubleTimer(tracker.getDoubleSpot());
-			rows.add(new Row(t.startsWith("~") ? "Double spot" : "Double spot open", t.isEmpty() ? "open now" : t, config.doubleColor()));
-		}
-		return rows;
-	}
+		g.setFont(bold);
+		FontMetrics fb = g.getFontMetrics();
+		g.setFont(small);
+		FontMetrics fs = g.getFontMetrics();
+		String title = step.getTitle();
+		int gap = alert.isEmpty() ? 0 : 10;
+		int w = Math.min(SLIM_MAX, PAD + 4 + fb.stringWidth(title) + gap + fs.stringWidth(alert) + PAD);
+		int h = fb.getHeight() + 6;
 
-	private static String secs(long ms)
-	{
-		return String.format("%.1fs", ms / 1000.0);
+		g.setColor(BG);
+		g.fillRoundRect(0, 0, w, h, 8, 8);
+		Color stepColor = step.getUrgency() == Urgency.NOW ? config.urgentColor()
+			: step.getUrgency() == Urgency.SOON ? SOON : config.targetColor();
+		g.setColor(stepColor);
+		g.fillRoundRect(0, 0, 4, h, 4, 4);
+
+		int y = 3 + fb.getAscent();
+		g.setFont(bold);
+		g.drawString(title, PAD + 2, y);
+		if (!alert.isEmpty())
+		{
+			g.setFont(small);
+			g.setColor(alertColor);
+			g.drawString(alert, w - PAD - fs.stringWidth(alert), y);
+		}
+		return new Dimension(w, h);
 	}
 
 	/** Splits text into lines that fit the width. */

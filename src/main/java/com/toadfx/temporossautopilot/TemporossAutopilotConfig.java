@@ -17,6 +17,28 @@ public interface TemporossAutopilotConfig extends Config
 {
 	String GROUP = "temporossautopilot";
 
+	/** How much the overlays take up on screen. */
+	enum ScreenLayout
+	{
+		AUTO("Auto (compact on fixed screen)"),
+		FULL("Full"),
+		COMPACT("Compact"),
+		SIDE_PANEL("Side panel only");
+
+		private final String label;
+
+		ScreenLayout(String label)
+		{
+			this.label = label;
+		}
+
+		@Override
+		public String toString()
+		{
+			return label;
+		}
+	}
+
 	enum PathStyle
 	{
 		LINE("Line"),
@@ -124,6 +146,15 @@ public interface TemporossAutopilotConfig extends Config
 	}
 
 	// ------------------------------------------------------------------ overlays
+
+	@ConfigItem(keyName = "screenLayout", name = "Screen layout", position = -1, section = overlaySection,
+		description = "Auto: on the fixed (default) game window the top box shrinks to one line, the points box is hidden "
+			+ "and the full steps and timers are in the side panel; resizable shows everything. "
+			+ "Compact always does that, Full never does, Side panel only hides the top box too")
+	default ScreenLayout screenLayout()
+	{
+		return ScreenLayout.AUTO;
+	}
 
 	@ConfigItem(keyName = "showTopBox", name = "Top instructions box", position = 0, section = overlaySection,
 		description = "Box at the top of the screen: what to do now, the game timer, the storm, what's coming up and the next steps")

@@ -57,6 +57,8 @@ public class TemporossAutopilotPanel extends PluginPanel
 	private final JLabel stepDetail = new JLabel();
 	private final JPanel bringRows = new JPanel();
 	private JPanel bringSection;
+	private final JPanel comingRows = new JPanel();
+	private JPanel comingSection;
 	private final JPanel gameRows = new JPanel();
 	private final JPanel pointRows = new JPanel();
 	private final JPanel sessionRows = new JPanel();
@@ -103,6 +105,8 @@ public class TemporossAutopilotPanel extends PluginPanel
 		stepCard.add(Box.createVerticalStrut(2));
 		stepCard.add(stepDetail);
 		content.add(section("Next step", stepCard));
+		comingSection = section("Coming up", rows(comingRows));
+		content.add(comingSection);
 
 		content.add(section("Game", rows(gameRows)));
 		content.add(section("Points & permits", rows(pointRows)));
@@ -260,6 +264,14 @@ public class TemporossAutopilotPanel extends PluginPanel
 				l.setAlignmentX(Component.LEFT_ALIGNMENT);
 				bringRows.add(l);
 			}
+		}
+
+		comingRows.removeAll();
+		java.util.List<com.toadfx.temporossautopilot.overlay.ComingUp.Row> coming = plugin.getComingUp();
+		comingSection.setVisible(s.inGame() && !coming.isEmpty());
+		for (com.toadfx.temporossautopilot.overlay.ComingUp.Row r : coming)
+		{
+			addRow(comingRows, r.left, r.right, r.color);
 		}
 
 		gameRows.removeAll();

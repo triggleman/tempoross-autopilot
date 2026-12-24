@@ -137,6 +137,9 @@ public class TemporossAutopilotPlugin extends Plugin
 	private volatile int loadDone;
 	private int lastLeg = -1;
 	private volatile List<Instruction> upcoming = Collections.emptyList();
+	private volatile List<com.toadfx.temporossautopilot.overlay.ComingUp.Row> comingUp = Collections.emptyList();
+	/** Compact or side-panel layout in use (fixed game window on Auto). */
+	private volatile boolean compact;
 
 	private final Session session = new Session();
 	private final List<GameRecord> history = Collections.synchronizedList(new ArrayList<>());
@@ -209,6 +212,8 @@ public class TemporossAutopilotPlugin extends Plugin
 		targetObject = null;
 		targetCrate = null;
 		upcoming = Collections.emptyList();
+		comingUp = Collections.emptyList();
+		compact = false;
 		loadTarget = -1;
 		loadDone = 0;
 		lastLeg = -1;
@@ -417,6 +422,11 @@ public class TemporossAutopilotPlugin extends Plugin
 		snapshot = s;
 		instruction = step;
 		upcoming = Lookahead.next(s, settings, 2);
+		comingUp = com.toadfx.temporossautopilot.overlay.ComingUp.rows(s, tracker, config, System.currentTimeMillis());
+		TemporossAutopilotConfig.ScreenLayout layout = config.screenLayout();
+		compact = layout == TemporossAutopilotConfig.ScreenLayout.COMPACT
+			|| layout == TemporossAutopilotConfig.ScreenLayout.SIDE_PANEL
+			|| layout == TemporossAutopilotConfig.ScreenLayout.AUTO && !client.isResized();
 
 		// The panel only needs a few updates a second.
 		if (++panelTick % 2 == 0 || s.phase != Phase.IDLE)
@@ -774,6 +784,18 @@ public class TemporossAutopilotPlugin extends Plugin
 	public List<Instruction> getUpcoming()
 	{
 		return upcoming;
+	}
+
+	/** Coming-up timers as of the last game tick (for the side panel). */
+	public List<com.toadfx.temporossautopilot.overlay.ComingUp.Row> getComingUp()
+	{
+		return comingUp;
+	}
+
+	/** True when the overlays should stay small: the fixed game window on Auto, or Compact / Side panel only. */
+	public boolean isCompact()
+	{
+		return compact;
 	}
 
 	/** Fish loaded so far in this solo leg. */

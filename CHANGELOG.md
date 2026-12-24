@@ -4,6 +4,7 @@
 
 First version.
 
+- Screen layout setting (default Auto): on the fixed game window the top box becomes a one-line bar and the points box is hidden; the full step, next steps, coming-up timers and points are in the side panel (new Coming up section). Full, Compact and Side panel only options.
 - Plugin Hub review pass: removed the lightning-cloud strike-tile outlines and countdowns (marking attack tiles at a boss is against Jagex's third-party client guidelines); "Reset history" now runs on the client thread; shutDown clears all per-run state and the path flood.
 - Seven play styles: Recommended mass, Max permits / hr, Max points / game, Max Fishing XP,
   Firefighter, Chill: one permit, Custom.

@@ -36,7 +36,8 @@ public class PermitOverlay extends OverlayPanel
 	public Dimension render(Graphics2D g)
 	{
 		Snapshot s = plugin.getSnapshot();
-		if (!config.showPermits() || !(s.inGame() || s.phase == Phase.WON))
+		// Compact / fixed screen: points and permits are in the side panel instead.
+		if (!config.showPermits() || plugin.isCompact() || !(s.inGame() || s.phase == Phase.WON))
 		{
 			return null;
 		}

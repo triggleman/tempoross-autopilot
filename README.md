@@ -67,6 +67,16 @@ Every style: your best harpoon, the full spirit angler outfit (it works as a rop
 
 Below 90 Fishing, an admiral pie or fishing potion adds XP. Solo numbers are from the OSRS Wiki's Tempoross strategies.
 
+## Screen layout
+
+Settings > Overlays > **Screen layout**:
+- **Auto** (default): on the fixed (default) game window the top box shrinks to a single line
+  (the step, plus the wave or storm timer when it matters) and the points box is hidden. The full
+  step, the next steps, the coming-up timers and your points are in the side panel. On resizable
+  you get the full top box.
+- **Full**: always the full top box. **Compact**: always the one-line bar.
+  **Side panel only**: no top box or points box at all, everything in the side panel.
+
 ## Features
 
 - **Top instructions box**: at the top of the screen, what to do **now** (tether, repair, load, cook,
