@@ -238,6 +238,9 @@ public class TemporossAutopilotPlugin extends Plugin
 		if (e.getGameState() == GameState.LOADING || e.getGameState() == GameState.LOGIN_SCREEN || e.getGameState() == GameState.HOPPING)
 		{
 			tracker.clearScene();
+			targetNpc = null;
+			targetObject = null;
+			targetCrate = null;
 		}
 		if (e.getGameState() == GameState.LOGGED_IN && !historyLoaded)
 		{
@@ -299,9 +302,18 @@ public class TemporossAutopilotPlugin extends Plugin
 	@Subscribe
 	public void onNpcDespawned(NpcDespawned e)
 	{
+		NPC npc = e.getNpc();
+		if (targetNpc == npc)
+		{
+			targetNpc = null;
+		}
+		if (targetCrate == npc)
+		{
+			targetCrate = null;
+		}
 		if (tracker != null)
 		{
-			tracker.npcDespawned(e.getNpc());
+			tracker.npcDespawned(npc);
 		}
 	}
 
@@ -317,9 +329,14 @@ public class TemporossAutopilotPlugin extends Plugin
 	@Subscribe
 	public void onGameObjectDespawned(GameObjectDespawned e)
 	{
+		GameObject object = e.getGameObject();
+		if (targetObject == object)
+		{
+			targetObject = null;
+		}
 		if (tracker != null)
 		{
-			tracker.objectDespawned(e.getGameObject());
+			tracker.objectDespawned(object);
 		}
 	}
 
@@ -758,7 +775,8 @@ public class TemporossAutopilotPlugin extends Plugin
 
 	public NPC getTargetNpc()
 	{
-		return targetNpc;
+		NPC npc = targetNpc;
+		return npc != null && npc.getComposition() != null ? npc : null;
 	}
 
 	public GameObject getTargetObject()
@@ -778,7 +796,8 @@ public class TemporossAutopilotPlugin extends Plugin
 
 	public NPC getTargetCrate()
 	{
-		return targetCrate;
+		NPC crate = targetCrate;
+		return crate != null && crate.getComposition() != null ? crate : null;
 	}
 
 	public List<Instruction> getUpcoming()
