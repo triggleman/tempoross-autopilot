@@ -62,7 +62,10 @@ public class SceneOverlay extends Overlay
 		{
 			for (NPC fire : tracker.getFires())
 			{
-				outlineTile(g, fire.getCanvasTilePoly(), config.fireColor(), THIN);
+				if (live(fire))
+				{
+					outlineTile(g, fire.getCanvasTilePoly(), config.fireColor(), THIN);
+				}
 			}
 		}
 		if (config.highlightBroken())
@@ -101,18 +104,22 @@ public class SceneOverlay extends Overlay
 		}
 
 		NPC dbl = tracker.getDoubleSpot();
-		if (config.highlightDouble() && dbl != null && s.inGame())
+		if (config.highlightDouble() && live(dbl) && s.inGame())
 		{
 			outlineTile(g, dbl.getCanvasTilePoly(), config.doubleColor(), THICK);
 			String t = tracker.doubleTimer(dbl);
 			String text = t.isEmpty() ? "DOUBLE SPOT" : "DOUBLE SPOT  " + t;
 			label(g, dbl.getCanvasTextLocation(g, text, 0), text, config.doubleColor());
 		}
+		else
+		{
+			dbl = null;
+		}
 
 		if (config.showLoadCounter() && s.inGame())
 		{
 			NPC crate = plugin.getTargetCrate();
-			if (crate != null)
+			if (live(crate))
 			{
 				int targetLoad = plugin.getLoadTarget();
 				String text = targetLoad > 0 ? plugin.getLoadDone() + " / " + targetLoad : "Loaded " + s.loadedThisRound;
@@ -127,7 +134,7 @@ public class SceneOverlay extends Overlay
 		NPC npc = plugin.getTargetNpc();
 		GameObject obj = plugin.getTargetObject();
 		String text = targetLabel(step.getTarget());
-		if (npc != null && npc != dbl)
+		if (live(npc) && npc != dbl)
 		{
 			Shape hull = npc.getConvexHull();
 			if (hull != null)
@@ -182,6 +189,11 @@ public class SceneOverlay extends Overlay
 			default:
 				return "";
 		}
+	}
+
+	private static boolean live(NPC npc)
+	{
+		return npc != null && npc.getComposition() != null;
 	}
 
 	private static void outlineObject(Graphics2D g, GameObject o, Color color, Stroke stroke)
